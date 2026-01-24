@@ -115,6 +115,25 @@ def comp(index):
 
 
     X = Mat
+
+    A = X
+    mask = A.sum(axis=0) > 0
+    OE, _, _, _ = numutils.observed_over_expected(A, mask)
+    clip_percentile = contact_thre
+    if np.quantile(X,contact_thre/100)==0:
+        OE[OE>0] = 1
+    else:
+        OE = np.clip(OE, 0, np.percentile(OE[mask, :][:, mask], clip_percentile))
+    OE[~mask, :] = 0
+    OE[:, ~mask] = 0
+    X = OE.copy()
+
+    row, col = np.diag_indices_from(X)
+    X[row, col] = 0
+    row = row[:-1]
+    col = col[1:]
+    X[row,col] = 0
+
     if args.binary == True:
         X[X > 0] = 1
 

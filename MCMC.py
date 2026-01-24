@@ -110,8 +110,6 @@ def comp(file, index=0):
 
 
     X = Mat
-    if args.binary == True:
-        X[X > 0] = 1
 
     if args.species == "hg":
         if args.before==True and before_pos!=0:
@@ -124,6 +122,27 @@ def comp(file, index=0):
     elif args.species == "mm":
         end_pos = 3000000//resolution
         X = X[end_pos:, end_pos:]
+
+    A = X
+    mask = A.sum(axis=0) > 0
+    OE, _, _, _ = numutils.observed_over_expected(A, mask)
+    clip_percentile = contact_thre
+    if np.quantile(X,contact_thre/100)==0:
+        OE[OE>0] = 1
+    else:
+        OE = np.clip(OE, 0, np.percentile(OE[mask, :][:, mask], clip_percentile))
+    OE[~mask, :] = 0
+    OE[:, ~mask] = 0
+    X = OE.copy()
+
+    row, col = np.diag_indices_from(X)
+    X[row, col] = 0
+    row = row[:-1]
+    col = col[1:]
+    X[row,col] = 0
+
+    if args.binary == True:
+        X[X > 0] = 1
 
 
     Z = X.copy()

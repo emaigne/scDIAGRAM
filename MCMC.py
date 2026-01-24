@@ -27,10 +27,10 @@ parser.add_argument('--out_file', type=str, default='single-cell_res.out')
 #parser.add_argument('--CP_term', type=int, default=50)
 parser.add_argument('--contact_thre', type=float, default=99.9)
 #parser.add_argument('--cpg_file', type=str, default=None)
-parser.add_argument('--before', type=bool, default=True)
+parser.add_argument('--before', type=int, default=1)
 parser.add_argument('--species', type=str, default='mm')
 parser.add_argument('--resolution', type=int, default=100000)
-parser.add_argument('--binary', type=int, default=False)
+parser.add_argument('--binary', type=int, default=0)
 parser.add_argument('--input_version', type=str, default='v1')
 parser.add_argument('--reference', type=str, default='reference/mm10_chr_size.txt')
 parser.add_argument('--output', type=str, default='MCMC_res.npy')
@@ -39,6 +39,7 @@ parser.add_argument('--output', type=str, default='MCMC_res.npy')
 
 args = parser.parse_args()
 print(args)
+#print(bool(args.before))
 
 file = args.file
 start = args.start
@@ -77,6 +78,7 @@ if args.species == 'hg':
 
 
 def comp(file, index=0):
+    global before_pos, end_pos
     if args.input_version == "v2":
         global L
         Mat = np.zeros((L, L))

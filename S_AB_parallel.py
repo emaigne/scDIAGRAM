@@ -28,7 +28,7 @@ parser.add_argument('--output_prefix', type=str, default="Ncut")
 parser.add_argument('--output_dir', type=str, default="DistAB")
 parser.add_argument('--input_version', type=str, default='v1')
 parser.add_argument('--species', type=str, default='mm')
-parser.add_argument('--before', type=bool, default=True)
+parser.add_argument('--before', type=int, default=1)
 #parser.add_argument('--cpg_file', type=str, default='reference/mm10.CpG.100000.txt')
 args = parser.parse_args()
 
@@ -85,7 +85,7 @@ linear_cpg_vector = CpG1[2].to_numpy()
 CpG = linear_cpg_vector-0.5
 
 ref = CpG.copy()
-N = ref.shape[0]
+#N = ref.shape[0]
 
 if args.species == 'hg':
     centro_pos = pd.read_table('reference/centro_pos.txt',header=None,index_col=0)
@@ -127,8 +127,23 @@ length = chr_data.iloc[chr - 1, 1]
 L = length // resolution + 1
 Mat = np.zeros((L, L))
 
+
+if args.species == "hg":
+    if args.before==True and before_pos!=0:
+        CpG1 = CpG[:before_pos]
+    elif args.before==True and before_pos==0:
+        print('Centromere is on the end, no small arms before centromere.')
+    else:
+        CpG1 = CpG[end_pos:]
+elif args.species == "mm":
+    CpG1 = CpG
+    
+N = CpG1.shape[0]   
+
 def Compute(index):
+    global before_pos, end_pos
     print(index)
+    #print(before_pos, end_pos)
 
     if args.input_version == "v2":
         global L
@@ -199,6 +214,7 @@ def Compute(index):
 
     row, col = np.diag_indices_from(OE)
     OE[row, col] = 0
+    print(OE.shape, N, CpG1.shape)
 
     Res2 = OE
     #Res2[Res2>0]=1
@@ -248,7 +264,7 @@ def Compute(index):
         res2[res2 < s] = 0
         s_vec0 = CpG_annotate2(res2, list(ind_ls[:-1]))
         #T0 = Hamming(s_vec0 - 0.5, CpG)
-        T0 = np.corrcoef(s_vec0, CpG)[0,1]
+        T0 = np.corrcoef(s_vec0, CpG1)[0,1]
         #print(s, T)
         if T0 < 0:
             T0 = -T0

@@ -9,6 +9,7 @@ We treat each bulk/single-cell Hi-C data in the matrix form. scDIAGRAM accepts t
 
 **Input version v1:**
  * Format: Numpy array (`.npy`)
+
  * 2D array: Shape ($N_b \times N_b$) for one Hi-C matrix.
  * 3D array: Shape ($N_c\times N_b \times N_b$) for a single-cell Hi-C dataset.
 
@@ -41,7 +42,7 @@ The 1st step in scDIAGRAM models the compartment annotation as a 2D change-point
 ### Usage
 For human Hi-C data.
 ```bash
-python MCMC.py --species hg --before True --start 20 --end 21 --step 1 --terminate 2000  
+python MCMC.py --species hg --before 1 --start 20 --end 21 --step 1 --terminate 2000  
     --chr 1 --file data/Bulk_HSC_100k.npy --reference reference/hg19.autosomal.chrom.sizes --output HSC_Bulk_MCMC.npy
 ```
 For mouse Hi-C data.
@@ -67,10 +68,10 @@ The full list of parameters and their descriptions are given below:
 | terminate   | The iteration number to terminate in running MCMC        |10000|
 | out_file  | The file to print out some intermediate results|single-cell_res.out|
 | contact_thre  | Clip of the data in preprocessing, in percentile|99.9|
-| before  | Only used in human data, run MCMC before or after the centromere|True|
+| before  | Only used in human data, run MCMC before or after the centromere, 1 for true 0 for false |1 (True)|
 | species | The species used, 'hg' (human) or 'mm' (mouse) | mm |
 | resolution | The reslution used | 100000 |
-| binary | Whether to binarize the matrix | False |
+| binary | Whether to binarize the matrix, 1 for true 0 for false | 0 (False) |
 | input_version | The form of the input, 'v1' for .npy form, 'v2' for .pairs form | v1 |
 | reference | The reference file providing the chromosome length of each chromosome | reference/mm10_chr_size.txt|
 | output  | The output name| MCMC_res.npy |
@@ -148,3 +149,6 @@ Some related functions are put in `misc/` folder. The descriptions are listed be
 | hBulk2.py    | Compute bulk compartment by bulk PCA|
 | hCpG1-0.py    | Compute scCpG for human Hi-C dataset|
 | Bulk4-3.py    | Compute bulk compartment by bulk PCA, for mouse dataset, on Ex celltype|
+| generate_centro.py    | Compute the centromere position using CpG file|
+| generate_bed.py    | Write the AB compartment in .bed format from the default outputs |
+| Comp_CpG2.R    | Compute the CpG density from the reference genome (need .fasta file) |

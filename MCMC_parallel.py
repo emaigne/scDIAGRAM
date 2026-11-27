@@ -9,7 +9,7 @@ from multiprocessing import Pool
 import numpy as np
 import pandas as pd
 
-from scdiagram.mcmc import MCMCConfig, process_cell
+from scdiagram.mcmc import MCMCConfig, process_cell, save_results
 
 
 def parse_args():
@@ -73,13 +73,11 @@ def main():
     )
 
     with Pool(processes=args.ncpus) as pool:
-        result = pool.map(partial(process_cell, cfg=cfg), range(LL))
+        results = pool.map(partial(process_cell, cfg=cfg), range(LL))
     print("Program finished!")
 
-    result = np.array(result)
-
-    np.save(args.output, result)
-    print(result.shape)
+    # One file of change points and one file of log-likelihoods per K
+    save_results(results, np.arange(args.start, args.end, args.step), args.output)
 
 
 if __name__ == "__main__":

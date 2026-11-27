@@ -227,7 +227,11 @@ def comp_score(m_ls, N, X, S, S_square, T):
 
 def run_mcmc(X, cfg, index):
     """Metropolis-Hastings search of the best change points for each K in
-    range(cfg.start, cfg.end, cfg.step). Returns the result for the last K."""
+    range(cfg.start, cfg.end, cfg.step).
+
+    Returns a dict {K: (change_points, log_likelihood)}. A K for which no
+    proposal was ever accepted is missing from the dict.
+    """
     n = X.shape[0]
     print(n)
 
@@ -245,6 +249,7 @@ def run_mcmc(X, cfg, index):
     Ind = np.arange(1, N)
 
     k_ls = np.arange(cfg.start, cfg.end, cfg.step)
+    results = {}
 
     for k in k_ls:
         count = 0
@@ -296,12 +301,16 @@ def run_mcmc(X, cfg, index):
                 break
 
         k_most = k
+        if k_most not in res_ls:
+            print('No accepted proposal for K =', k_most, 'on cell', index)
+            continue
         with open(cfg.out_file, 'a') as f:
             print(res_ls[k_most], Likelih_ls[k_most], k_most, file=f)
             print('No.', index, 'cell being processed on chr', cfg.chr, file=f)
         print(res_ls[k_most], Likelih_ls[k_most], k_most)
+        results[int(k_most)] = (res_ls[k_most], Likelih_ls[k_most])
 
-    return res_ls[k_most]
+    return results
 
 
 # --------------------------------------------------------------------------- #
@@ -309,19 +318,50 @@ def run_mcmc(X, cfg, index):
 # --------------------------------------------------------------------------- #
 
 def process_cell(index, cfg):
-    """Run the whole pipeline on cell number `index`. Returns 0 on failure."""
+    """Run the whole pipeline on cell number `index`.
+
+    Returns the dict of `run_mcmc` ({K: (change_points, log_likelihood)}),
+    or an empty dict on failure.
+    """
     if cfg.input_version == "v2":
         Mat = load_matrix_v2(cfg.cell_ls[index], cfg.L, cfg.resolution)
     elif cfg.input_version == "v1":
         Mat = load_matrix_v1(cfg.file, index)
     else:
         print("Undefined input version, error...")
-        return 0
+        return {}
 
     X = preprocess(Mat, cfg.contact_thre, cfg.binary)
 
     X = crop(X, cfg.species, cfg.before, cfg.before_pos, cfg.end_pos, cfg.resolution)
     if X is None:
-        return 0
+        return {}
 
     return run_mcmc(X, cfg, index)
+
+
+def save_results(results, k_ls, output):
+    """Write two files per K from the list of per-cell dicts returned by
+    `process_cell` (one dict per cell, in the order of the cell list):
+
+    - <output>_k<K>.npy        : (n_cells, K) change points, -1 for a failed cell
+    - <output>_k<K>_loglik.npy : (n_cells,) log-likelihood, NaN for a failed cell
+
+    `output` is the --output argument; a trailing ".npy" is removed.
+    """
+    base = output[:-4] if output.endswith('.npy') else output
+    n_cells = len(results)
+    for k in k_ls:
+        k = int(k)
+        change_points = np.full((n_cells, k), -1, dtype=np.int64)
+        loglik = np.full(n_cells, np.nan)
+        for i, res in enumerate(results):
+            if k in res:
+                cp, ll = res[k]
+                change_points[i, :] = cp
+                loglik[i] = ll
+        np.save(f'{base}_k{k}.npy', change_points)
+        np.save(f'{base}_k{k}_loglik.npy', loglik)
+        n_failed = int(np.isnan(loglik).sum())
+        print(f'K = {k}: {base}_k{k}.npy {change_points.shape}, '
+              f'{n_failed} failed cell(s)')

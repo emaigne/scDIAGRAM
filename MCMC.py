@@ -80,6 +80,10 @@ def comp(file, index=0):
         Mat = np.zeros((L, L))
         with open(file, 'rt') as f:
             for line in f:
+                line = line.strip()
+                # Ignore empty lines and comments
+                if not line or line.startswith('#'):
+                    continue
                 bb = line.split("\t")
                 source = int(bb[1]) // resolution
                 target = int(bb[3]) // resolution

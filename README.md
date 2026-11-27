@@ -60,7 +60,7 @@ The full list of parameters and their descriptions are given below:
 | Parameter      | Description | Default |
 | ----------- | ----------- | ----------- |
 | file  | The file name of the input | Required |
-| index  | The index of the cell in the dataset, start from 0 | 0 |
+| index  | The index of the cell in the dataset, start from 0 (`MCMC.py` only) | 0 |
 | chr   | The chromosome chosen, 1-22 for human and 1-19 for mouse | 7 |
 | start      | CP number to start with       | Required|
 | end   | CP number to end        |Required|
@@ -73,7 +73,8 @@ The full list of parameters and their descriptions are given below:
 | resolution | The reslution used | 100000 |
 | binary | Whether to binarize the matrix, 1 for true 0 for false | 0 (False) |
 | input_version | The form of the input, 'v1' for .npy form, 'v2' for .pairs form | v1 |
-| reference | The reference file providing the chromosome length of each chromosome | reference/mm10_chr_size.txt|
+| reference | The reference file providing the chromosome length of each chromosome (use `reference/hg19.autosomal.chrom.sizes` for human data) | reference/mm10_chr_size.txt|
+| centro_pos | Only used in human data, the file giving the centromere start and end bins of each chromosome (tab-separated: chromosome, start bin, end bin, at the chosen resolution) | reference/centro_pos.txt |
 | output  | The output name| MCMC_res.npy |
 
 There are one additional parameter used when implementing MCMC in parallel:
@@ -96,11 +97,11 @@ If you want to run with multiple cpus, use
 ```bash
 python S_AB_parallel.py --file data/mBC_cell_ls.txt --chr 1 --MH_file mBC_MCMC.npy --input_version v2
 ```
-Besides the shared parameters with the function MCMC in step 1, the additional parameters and their descriptions are given below:
+The following parameters are shared with step 1 and have the same meaning (see the table above): `file`, `chr`, `reference`, `resolution`, `contact_thre`, `input_version`, `species`, `before`, `centro_pos`, and `ncpus` for `S_AB_parallel.py`. The additional parameters and their descriptions are given below:
 | Parameter      | Description | Default |
 | ----------- | ----------- | ----------- |
 | MH_file  | The MCMC results in step 1, used as the input for Ncut. | Required |
-| cpg_file  | The CpG data used for alignment | reference/mm10.CpG.100000.txt |
+| cpg_file  | The CpG data used for alignment (use `reference/hg19.CpG.100000.txt` for human data) | reference/mm10.CpG.100000.txt |
 | output_prefix  | The prefix to the output files | Ncut |
 | output_dir  | The directory of the output files, it will generate subdirectories for each chromosome | DistAB |
 
@@ -117,7 +118,7 @@ Here $N_c$ is the cell number and $N_b$ is the number of bins.
 ### Bulk Hi-C example
 First run
 ```bash
-python MCMC.py --species hg --before True --start 20 --end 21 --step 1 --terminate 2000  
+python MCMC.py --species hg --before 1 --start 20 --end 21 --step 1 --terminate 2000  
     --chr 1 --file data/Bulk_HSC_100k.npy --reference reference/hg19.autosomal.chrom.sizes --output HSC_Bulk_MCMC.npy
 ```
 then run

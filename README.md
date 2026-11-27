@@ -53,7 +53,7 @@ python MCMC.py --species mm --start 60 --end 61 --step 1 --terminate 2000
 If you want to run with multiple cpus, use
 ```bash
 python MCMC_parallel.py --species mm --file data/mBC_cell_ls.txt --start 60 --end 61 --step 1 --terminate 2000 
-    --chr 1 --out_file mBC_chr1_tot_100k.out --ncpus 40 --input_version v2 --output mBC_MCMC.npy
+    --chr 1 --out_file mBC_chr1_tot_100k.out --ncpus 40 --input_version v2 --output_dir MCMC_out --output_prefix mBC_MCMC
 ```
 
 The full list of parameters and their descriptions are given below:
@@ -75,15 +75,25 @@ The full list of parameters and their descriptions are given below:
 | input_version | The form of the input, 'v1' for .npy form, 'v2' for .pairs form | v1 |
 | reference | The reference file providing the chromosome length of each chromosome (use `reference/hg19.autosomal.chrom.sizes` for human data) | reference/mm10_chr_size.txt|
 | centro_pos | Only used in human data, the file giving the centromere start and end bins of each chromosome (tab-separated: chromosome, start bin, end bin, at the chosen resolution) | reference/centro_pos.txt |
-| output  | The output name| MCMC_res.npy |
+| output  | The output file name (`MCMC.py` only) | MCMC_res.npy |
 
-There are one additional parameter used when implementing MCMC in parallel:
+The following parameters are specific to the parallel version (`MCMC_parallel.py`):
 | Parameter      | Description | Default |
 | ----------- | ----------- | ----------- |
 | ncpus  | The number of cpus (workers) to run when paralleling| 40 |
+| output_dir  | The directory of the output files, created if it does not exist | . |
+| output_prefix  | The base name of the output files, without extension | MCMC_res |
 
 ### Output
-A `.npy` matrix of predicted CP positions for each cell, of shape $N_c \times K$, where $N_c$ is the cell number and $K$ is the CP number. 
+`MCMC.py`: a `.npy` matrix of predicted CP positions, written to `output`.
+
+`MCMC_parallel.py`: two `.npy` files for each CP number $K$ in `range(start, end, step)`:
+| File | Content |
+| ----------- | ----------- |
+| `<output_dir>/<output_prefix>_k<K>.npy` | Predicted CP positions for each cell, of shape $N_c \times K$, where $N_c$ is the cell number. A row of `-1` means the MCMC failed for that cell (no accepted proposal). |
+| `<output_dir>/<output_prefix>_k<K>_loglik.npy` | Log-likelihood of the final CP positions for each cell, of shape $N_c$. `NaN` for a failed cell. |
+
+Cells are in the same order as in the input cell list.
 
 
 ## 2. Graph Partition (Normalized Cut)
@@ -95,7 +105,7 @@ python S_AB.py --species hg --file data/Bulk_HSC_100k.npy --MH_file HSC_Bulk_MCM
 ```
 If you want to run with multiple cpus, use
 ```bash
-python S_AB_parallel.py --file data/mBC_cell_ls.txt --chr 1 --MH_file mBC_MCMC.npy --input_version v2
+python S_AB_parallel.py --file data/mBC_cell_ls.txt --chr 1 --MH_file MCMC_out/mBC_MCMC_k60.npy --input_version v2
 ```
 The following parameters are shared with step 1 and have the same meaning (see the table above): `file`, `chr`, `reference`, `resolution`, `contact_thre`, `input_version`, `species`, `before`, `centro_pos`, and `ncpus` for `S_AB_parallel.py`. The additional parameters and their descriptions are given below:
 | Parameter      | Description | Default |

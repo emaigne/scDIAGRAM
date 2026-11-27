@@ -29,7 +29,8 @@ def parse_args():
     parser.add_argument('--input_version', type=str, default='v1')
     parser.add_argument('--reference', type=str, default='reference/mm10_chr_size.txt')
     parser.add_argument('--ncpus', type=int, default=40)
-    parser.add_argument('--output', type=str, default='MCMC_res.npy')
+    parser.add_argument('--output_dir', type=str, default='.')
+    parser.add_argument('--output_prefix', type=str, default='MCMC_res')
     parser.add_argument('--centro_pos', type=str, default='reference/centro_pos.txt')
     return parser.parse_args()
 
@@ -77,7 +78,8 @@ def main():
     print("Program finished!")
 
     # One file of change points and one file of log-likelihoods per K
-    save_results(results, np.arange(args.start, args.end, args.step), args.output)
+    save_results(results, np.arange(args.start, args.end, args.step),
+                 args.output_dir, args.output_prefix)
 
 
 if __name__ == "__main__":

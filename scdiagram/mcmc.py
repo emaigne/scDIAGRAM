@@ -11,6 +11,7 @@ Pipeline for one cell (see `process_cell`):
     5. Metropolis-Hastings sampling       -> run_mcmc
 """
 
+import os
 import time
 from dataclasses import dataclass
 
@@ -340,16 +341,19 @@ def process_cell(index, cfg):
     return run_mcmc(X, cfg, index)
 
 
-def save_results(results, k_ls, output):
+def save_results(results, k_ls, output_dir, output_prefix):
     """Write two files per K from the list of per-cell dicts returned by
     `process_cell` (one dict per cell, in the order of the cell list):
 
-    - <output>_k<K>.npy        : (n_cells, K) change points, -1 for a failed cell
-    - <output>_k<K>_loglik.npy : (n_cells,) log-likelihood, NaN for a failed cell
+    - <output_dir>/<output_prefix>_k<K>.npy        : (n_cells, K) change points,
+                                                     -1 for a failed cell
+    - <output_dir>/<output_prefix>_k<K>_loglik.npy : (n_cells,) log-likelihood,
+                                                     NaN for a failed cell
 
-    `output` is the --output argument; a trailing ".npy" is removed.
+    `output_dir` is created if it does not exist.
     """
-    base = output[:-4] if output.endswith('.npy') else output
+    os.makedirs(output_dir, exist_ok=True)
+    base = os.path.join(output_dir, output_prefix)
     n_cells = len(results)
     for k in k_ls:
         k = int(k)

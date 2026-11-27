@@ -9,3 +9,5 @@ mS_AB2.py
 Test*
 .vscode/
 draft/
+.claude/settings.local.json
+__pycache__

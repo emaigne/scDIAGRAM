@@ -13,7 +13,7 @@ from scipy import signal, stats
 from scipy.stats import rankdata
 from sklearn.decomposition import PCA
 from sklearn.preprocessing import quantile_transform
-#from cooltools.lib import numutils
+from cooltools.lib import numutils
 
 parser = argparse.ArgumentParser(description='Implement MH algorithm')
 
@@ -26,9 +26,7 @@ parser.add_argument('--end', type=int)
 parser.add_argument('--step', type=int, default=1)
 parser.add_argument('--terminate', type=int, default=10000)
 parser.add_argument('--out_file', type=str, default='single-cell_res.out')
-#parser.add_argument('--CP_term', type=int, default=50)
 parser.add_argument('--contact_thre', type=float, default=99.9)
-#parser.add_argument('--cpg_file', type=str, default=None)
 parser.add_argument('--before', type=int, default=1)
 parser.add_argument('--species', type=str, default='mm')
 parser.add_argument('--resolution', type=int, default=100000)
@@ -37,7 +35,7 @@ parser.add_argument('--input_version', type=str, default='v1')
 parser.add_argument('--reference', type=str, default='reference/mm10_chr_size.txt')
 parser.add_argument('--ncpus', type=int, default=40)
 parser.add_argument('--output', type=str, default='MCMC_res.npy')
-
+parser.add_argument('--centro_pos', type=str, default='reference/centro_pos.txt')
 
 
 args = parser.parse_args()
@@ -49,7 +47,7 @@ end = args.end
 step = args.step
 #index = args.index
 outFile = args.out_file
-#CP_term = args.CP_term
+reference = args.reference
 
 contact_thre = args.contact_thre
 out_file = args.out_file
@@ -62,7 +60,7 @@ print('Preparation. Compute the variance ...')
 chr = f'chr{args.chr}'
 resolution = args.resolution
 
-chr_data = pd.read_table('reference/mm10_chr_size.txt',header=None)
+chr_data = pd.read_table(reference,header=None)
 length = chr_data.iloc[args.chr - 1, 1]
 L = length // resolution + 1
 
@@ -71,10 +69,8 @@ def cross_entropy(k, N):
         return 0
     return k * np.log(k / N) + (N - k) * np.log(1 - k / N)
 
-
-
 if args.species == 'hg':
-    centro_pos = pd.read_table('reference/centro_pos.txt',header=None,index_col=0)
+    centro_pos = pd.read_table(args.centro_pos,header=None,index_col=0)
     before_pos = centro_pos.iloc[args.chr-1, 0]
     end_pos = centro_pos.iloc[args.chr-1, 1]
 
@@ -113,9 +109,7 @@ def comp(index):
     # X = Mat[30:, 30:]
 
 
-
     X = Mat
-
     A = X
     mask = A.sum(axis=0) > 0
     OE, _, _, _ = numutils.observed_over_expected(A, mask)
